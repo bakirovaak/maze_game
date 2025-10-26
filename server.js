@@ -1,42 +1,39 @@
-const express = require("express");
-const fs = require("fs");
+import express from "express";
+import path from "path";
+import { fileURLToPath } from "url";
+
 const app = express();
 const PORT = 3000;
 
-// Middleware
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+app.use(express.static(path.join(__dirname, "public")));
 app.use(express.json());
-app.use(express.static("public"));
 
-// Чтение данных из data.json
-const DATA_FILE = "./data.json";
+let gameState = {
+  winner: null,
+};
 
-function readData() {
-  if (!fs.existsSync(DATA_FILE)) return [];
-  return JSON.parse(fs.readFileSync(DATA_FILE));
-}
-
-function writeData(data) {
-  fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
-}
-
-// CRUD маршруты
-app.get("/api/sessions", (req, res) => {
-  res.json(readData());
+// Получаем победителя
+app.get("/winner", (req, res) => {
+  res.json({ winner: gameState.winner });
 });
 
-app.post("/api/sessions", (req, res) => {
-  const data = readData();
-  const newSession = { id: Date.now(), ...req.body };
-  data.push(newSession);
-  writeData(data);
-  res.status(201).json(newSession);
+// Когда кто-то выигрывает
+app.post("/win", (req, res) => {
+  if (!gameState.winner) {
+    gameState.winner = req.body.player;
+    console.log(`🏆 Победил: ${gameState.winner}`);
+  }
+  res.json({ success: true, winner: gameState.winner });
 });
 
-app.delete("/api/sessions/:id", (req, res) => {
-  const data = readData();
-  const filtered = data.filter(s => s.id != req.params.id);
-  writeData(filtered);
-  res.json({ message: "Deleted" });
+// Сброс состояния игры
+app.post("/reset", (req, res) => {
+  gameState.winner = null;
+  console.log("🔄 Игра сброшена");
+  res.json({ success: true });
 });
 
-app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+app.listen(PORT, () => console.log(`🚀 Сервер запущен: http://localhost:${PORT}`));

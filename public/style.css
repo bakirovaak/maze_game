@@ -1,38 +1,22 @@
 body {
-  background: radial-gradient(circle at center, #0a0f1a, #000);
-  font-family: 'Poppins', sans-serif;
-  color: white;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 0;
-  padding: 20px;
+  background-color: #111;
+  color: #fff;
+  text-align: center;
+  font-family: Arial, sans-serif;
 }
 
-.title {
-  margin-bottom: 20px;
-  text-shadow: 0 0 10px #00eaff;
-}
-
-.game-container {
-  display: flex;
-  gap: 30px;
-}
-
-.player-area {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-canvas {
-  background: #111;
-  box-shadow: 0 0 15px #00eaff;
-  border-radius: 10px;
-}
-
-.winner {
+h1 {
   margin-top: 20px;
-  font-size: 1.8rem;
-  text-shadow: 0 0 15px #00eaff;
+}
+
+#mazeCanvas {
+  background-color: #222;
+  margin-top: 20px;
+  border: 3px solid #555;
+  border-radius: 8px;
+}
+
+#status {
+  margin-top: 10px;
+  font-size: 1.2em;
 }

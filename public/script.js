@@ -1,87 +1,98 @@
-const canvas1 = document.getElementById("maze1");
-const canvas2 = document.getElementById("maze2");
-const ctx1 = canvas1.getContext("2d");
-const ctx2 = canvas2.getContext("2d");
-const winnerDiv = document.getElementById("winner");
+export function startGame(player) {
+  const canvas = document.getElementById("mazeCanvas");
+  const ctx = canvas.getContext("2d");
 
-const rows = 10;
-const cols = 10;
-const cellSize = 40;
-canvas1.width = canvas2.width = cols * cellSize;
-canvas1.height = canvas2.height = rows * cellSize;
+  const rows = 10;
+  const cols = 10;
+  const size = 40;
 
-function createPlayer(color) {
-  return {
-    x: 0,
-    y: 0,
-    path: [],
-    color: color,
-    finished: false
-  };
-}
+  canvas.width = cols * size;
+  canvas.height = rows * size;
 
-const player1 = createPlayer("#00eaff");
-const player2 = createPlayer("#ff006e");
-const exit = { x: cols - 1, y: rows - 1 };
+  const playerColor = player === "player1" ? "lime" : "cyan";
+  const finishColor = "gold";
 
-function drawMaze(ctx, player) {
-  ctx.fillStyle = "#222";
-  ctx.fillRect(0, 0, canvas1.width, canvas1.height);
+  let x = 0;
+  let y = 0;
+  const finish = { x: cols - 1, y: rows - 1 };
+  let path = [];
 
-  // путь игрока
-  player.path.forEach(cell => {
-    ctx.fillStyle = player.color + "55";
-    ctx.fillRect(cell.x * cellSize, cell.y * cellSize, cellSize, cellSize);
-  });
-
-  // выход
-  ctx.fillStyle = "#00ff66";
-  ctx.fillRect(exit.x * cellSize, exit.y * cellSize, cellSize, cellSize);
-
-  // игрок
-  ctx.beginPath();
-  ctx.arc(
-    player.x * cellSize + cellSize / 2,
-    player.y * cellSize + cellSize / 2,
-    cellSize / 3,
-    0,
-    Math.PI * 2
+  // Генерация лабиринта (простая)
+  const maze = Array.from({ length: rows }, () =>
+    Array.from({ length: cols }, () => Math.random() > 0.8 ? 1 : 0)
   );
-  ctx.fillStyle = player.color;
-  ctx.fill();
+  maze[0][0] = 0;
+  maze[finish.y][finish.x] = 0;
+
+  function drawMaze() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        if (maze[r][c] === 1) {
+          ctx.fillStyle = "#333";
+          ctx.fillRect(c * size, r * size, size, size);
+        }
+      }
+    }
+
+    // Путь
+    path.forEach(p => {
+      ctx.fillStyle = "rgba(255,255,255,0.2)";
+      ctx.fillRect(p.x * size, p.y * size, size, size);
+    });
+
+    // Финиш
+    ctx.fillStyle = finishColor;
+    ctx.fillRect(finish.x * size, finish.y * size, size, size);
+
+    // Игрок
+    ctx.fillStyle = playerColor;
+    ctx.fillRect(x * size, y * size, size, size);
+  }
+
+  drawMaze();
+
+  async function checkWinner() {
+    const res = await fetch("/winner");
+    const data = await res.json();
+    if (data.winner) {
+      document.getElementById("status").textContent =
+        data.winner === player ? "🎉 Ты выиграл!" : `❌ Победил ${data.winner}`;
+      window.removeEventListener("keydown", move);
+    }
+  }
+
+  async function move(e) {
+    let newX = x;
+    let newY = y;
+
+    if (e.key === "ArrowUp") newY--;
+    else if (e.key === "ArrowDown") newY++;
+    else if (e.key === "ArrowLeft") newX--;
+    else if (e.key === "ArrowRight") newX++;
+
+    if (
+      newX >= 0 &&
+      newY >= 0 &&
+      newX < cols &&
+      newY < rows &&
+      maze[newY][newX] === 0
+    ) {
+      x = newX;
+      y = newY;
+      path.push({ x, y });
+      drawMaze();
+
+      if (x === finish.x && y === finish.y) {
+        await fetch("/win", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ player }),
+        });
+      }
+    }
+  }
+
+  window.addEventListener("keydown", move);
+  setInterval(checkWinner, 500);
 }
-
-function movePlayer(player, dx, dy) {
-  if (player.finished) return;
-  const oldPos = { ...player };
-  player.x = Math.max(0, Math.min(cols - 1, player.x + dx));
-  player.y = Math.max(0, Math.min(rows - 1, player.y + dy));
-
-  if (oldPos.x !== player.x || oldPos.y !== player.y) {
-    player.path.push(oldPos);
-  }
-
-  if (player.x === exit.x && player.y === exit.y) {
-    player.finished = true;
-    winnerDiv.textContent = `🏆 Победитель: ${player.color === "#00eaff" ? "Игрок 1" : "Игрок 2"}!`;
-  }
-}
-
-window.addEventListener("keydown", e => {
-  switch (e.key) {
-    case "ArrowUp": movePlayer(player1, 0, -1); break;
-    case "ArrowDown": movePlayer(player1, 0, 1); break;
-    case "ArrowLeft": movePlayer(player1, -1, 0); break;
-    case "ArrowRight": movePlayer(player1, 1, 0); break;
-    case "w": case "W": movePlayer(player2, 0, -1); break;
-    case "s": case "S": movePlayer(player2, 0, 1); break;
-    case "a": case "A": movePlayer(player2, -1, 0); break;
-    case "d": case "D": movePlayer(player2, 1, 0); break;
-  }
-
-  drawMaze(ctx1, player1);
-  drawMaze(ctx2, player2);
-});
-
-drawMaze(ctx1, player1);
-drawMaze(ctx2, player2);

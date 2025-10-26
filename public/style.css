@@ -1,25 +1,38 @@
 body {
-  font-family: Arial, sans-serif;
-  text-align: center;
-  background: #fafafa;
-}
-
-#maze {
-  border: 3px solid #333;
-  margin-top: 20px;
-  background: white;
-}
-
-button {
-  margin-top: 20px;
-  padding: 10px 20px;
-  border: none;
-  background: #4CAF50;
+  background: radial-gradient(circle at center, #0a0f1a, #000);
+  font-family: 'Poppins', sans-serif;
   color: white;
-  cursor: pointer;
-  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  padding: 20px;
 }
 
-button:hover {
-  background: #45a049;
+.title {
+  margin-bottom: 20px;
+  text-shadow: 0 0 10px #00eaff;
+}
+
+.game-container {
+  display: flex;
+  gap: 30px;
+}
+
+.player-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+canvas {
+  background: #111;
+  box-shadow: 0 0 15px #00eaff;
+  border-radius: 10px;
+}
+
+.winner {
+  margin-top: 20px;
+  font-size: 1.8rem;
+  text-shadow: 0 0 15px #00eaff;
 }

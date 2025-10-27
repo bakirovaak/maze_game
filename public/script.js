@@ -1,137 +1,171 @@
-let gameMode = "single";
-let players = [];
-let maze = [];
-let cellSize = 20;
-let rows, cols;
-let ctx;
-let currentPlayer = 0;
 
-function showScreen(id) {
-  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-  document.getElementById(id).classList.add("active");
+const canvas = document.getElementById('maze');
+const ctx = canvas.getContext('2d');
+
+const cols = 20, rows = 20, cellSize = 32;
+canvas.width = cols * cellSize;
+canvas.height = rows * cellSize;
+
+let grid = [];
+let walls = [];
+let visited = [];
+let traps = [];
+let reward = { x: cols - 1, y: rows - 1 };
+let player = { x: 0, y: 0, path: [] };
+
+// загрузка изображений
+const floorImg = new Image();
+floorImg.src = 'img/Brick_01_L-256x128.png';
+const wallImg = new Image();
+wallImg.src = 'img/Dungeon_brick_wall_blue.png.png';
+const playerImg = new Image();
+playerImg.src = 'img/Dude_Monster.png';
+
+// звуки
+const stepSound = document.getElementById('step-sound');
+const trapSound = document.getElementById('trap-sound');
+const winSound = document.getElementById('win-sound');
+
+// создание сетки
+for (let y = 0; y < rows; y++) {
+  grid[y] = [];
+  for (let x = 0; x < cols; x++) {
+    grid[y][x] = { x, y, walls: [true, true, true, true], visited: false };
+  }
 }
 
-function startGameMode(mode) {
-  gameMode = mode;
-  document.querySelector(".duo-only").classList.toggle("hidden", mode === "single");
-  showScreen("registration-screen");
-}
-
-function registerPlayers() {
-  const p1 = document.getElementById("player1").value || "Игрок 1";
-  const p2 = document.getElementById("player2").value || "Игрок 2";
-  players = gameMode === "duo" ? [
-    { name: p1, color: "red", x: 0, y: 0 },
-    { name: p2, color: "blue", x: 0, y: 0 }
-  ] : [
-    { name: p1, color: "lime", x: 0, y: 0 }
+// Прим
+function addWalls(cell) {
+  const { x, y } = cell;
+  const dirs = [
+    [x, y - 1],
+    [x + 1, y],
+    [x, y + 1],
+    [x - 1, y],
   ];
-  showScreen("difficulty-screen");
-}
-
-function startGame(difficulty) {
-  showScreen("game-screen");
-
-  const canvas = document.getElementById("maze");
-  ctx = canvas.getContext("2d");
-
-  // Размер зависит от сложности
-  if (difficulty === "easy") { rows = cols = 15; }
-  if (difficulty === "medium") { rows = cols = 25; }
-  if (difficulty === "hard") { rows = cols = 35; }
-
-  cellSize = canvas.width / cols;
-  generateMaze();
-  drawMaze();
-  drawPlayers();
-
-  window.addEventListener("keydown", movePlayer);
-}
-
-// Генерация лабиринта (DFS)
-function generateMaze() {
-  maze = Array(rows).fill().map(() => Array(cols).fill(1));
-  const stack = [[0, 0]];
-  maze[0][0] = 0;
-
-  while (stack.length) {
-    const [x, y] = stack[stack.length - 1];
-    const neighbors = [];
-    const dirs = [[0, -2], [0, 2], [-2, 0], [2, 0]];
-
-    for (const [dx, dy] of dirs) {
-      const nx = x + dx, ny = y + dy;
-      if (nx >= 0 && ny >= 0 && nx < cols && ny < rows && maze[ny][nx] === 1)
-        neighbors.push([nx, ny]);
+  for (let [nx, ny] of dirs) {
+    if (nx >= 0 && ny >= 0 && nx < cols && ny < rows) {
+      const neighbor = grid[ny][nx];
+      if (!neighbor.visited) walls.push([cell, neighbor]);
     }
+  }
+}
 
-    if (neighbors.length) {
-      const [nx, ny] = neighbors[Math.floor(Math.random() * neighbors.length)];
-      maze[(y + ny) / 2][(x + nx) / 2] = 0;
-      maze[ny][nx] = 0;
-      stack.push([nx, ny]);
-    } else stack.pop();
+let start = grid[Math.floor(Math.random() * rows)][Math.floor(Math.random() * cols)];
+start.visited = true;
+visited.push(start);
+addWalls(start);
+
+while (walls.length > 0) {
+  const randomIndex = Math.floor(Math.random() * walls.length);
+  const [cellA, cellB] = walls.splice(randomIndex, 1)[0];
+  if (cellA.visited && cellB.visited) continue;
+  const a = cellA.visited ? cellA : cellB;
+  const b = cellA.visited ? cellB : cellA;
+  removeWalls(a, b);
+  b.visited = true;
+  visited.push(b);
+  addWalls(b);
+}
+
+function removeWalls(a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (dx === 1) { a.walls[1] = false; b.walls[3] = false; }
+  if (dx === -1) { a.walls[3] = false; b.walls[1] = false; }
+  if (dy === 1) { a.walls[2] = false; b.walls[0] = false; }
+  if (dy === -1) { a.walls[0] = false; b.walls[2] = false; }
+}
+
+// ловушки
+for (let i = 0; i < 8; i++) {
+  traps.push({
+    x: Math.floor(Math.random() * cols),
+    y: Math.floor(Math.random() * rows)
+  });
+}
+
+document.addEventListener('keydown', movePlayer);
+
+function movePlayer(e) {
+  const { x, y } = player;
+  const cell = grid[y][x];
+  if (e.key === 'ArrowUp' && !cell.walls[0] && y > 0) player.y--;
+  if (e.key === 'ArrowRight' && !cell.walls[1] && x < cols - 1) player.x++;
+  if (e.key === 'ArrowDown' && !cell.walls[2] && y < rows - 1) player.y++;
+  if (e.key === 'ArrowLeft' && !cell.walls[3] && x > 0) player.x--;
+
+  stepSound.currentTime = 0;
+  stepSound.play();
+
+  player.path.push({ x: player.x, y: player.y });
+
+  if (traps.some(t => t.x === player.x && t.y === player.y)) {
+    trapSound.play();
+    alert('💀 Ловушка! Возврат к началу.');
+    player = { x: 0, y: 0, path: [] };
+  }
+
+  if (player.x === reward.x && player.y === reward.y) {
+    winSound.play();
+    alert('🏆 Победа!');
   }
 }
 
 function drawMaze() {
-  ctx.fillStyle = "black";
-  ctx.fillRect(0, 0, cols * cellSize, rows * cellSize);
-  ctx.fillStyle = "white";
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // подсветка вокруг игрока
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const lightRadius = 3;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  ctx.arc(
+    player.x * cellSize + cellSize / 2,
+    player.y * cellSize + cellSize / 2,
+    cellSize * lightRadius,
+    0, Math.PI * 2
+  );
+  ctx.fill();
+  ctx.restore();
+
+  // отрисовка лабиринта
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
-      if (maze[y][x] === 1) {
-        ctx.fillRect(x * cellSize, y * cellSize, cellSize, cellSize);
-      }
+      const cell = grid[y][x];
+      const px = x * cellSize;
+      const py = y * cellSize;
+
+      ctx.drawImage(floorImg, px, py, cellSize, cellSize);
+      if (cell.walls[0]) ctx.drawImage(wallImg, px, py, cellSize, 4);
+      if (cell.walls[1]) ctx.drawImage(wallImg, px + cellSize - 4, py, 4, cellSize);
+      if (cell.walls[2]) ctx.drawImage(wallImg, px, py + cellSize - 4, cellSize, 4);
+      if (cell.walls[3]) ctx.drawImage(wallImg, px, py, 4, cellSize);
     }
   }
-}
 
-function drawPlayers() {
-  players.forEach(p => {
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.arc(p.x * cellSize + cellSize / 2, p.y * cellSize + cellSize / 2, cellSize / 3, 0, Math.PI * 2);
-    ctx.fill();
+  // ловушки
+  traps.forEach(t => {
+    ctx.fillStyle = "#e74c3c";
+    ctx.fillRect(t.x * cellSize + 8, t.y * cellSize + 8, 12, 12);
   });
+
+  // награда
+  ctx.fillStyle = "#f1c40f";
+  ctx.beginPath();
+  ctx.arc(reward.x * cellSize + cellSize / 2, reward.y * cellSize + cellSize / 2, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // путь игрока
+  ctx.fillStyle = "#3498db55";
+  player.path.forEach(p => ctx.fillRect(p.x * cellSize, p.y * cellSize, cellSize, cellSize));
+
+  // игрок
+  ctx.drawImage(playerImg, player.x * cellSize + 4, player.y * cellSize + 4, cellSize - 8, cellSize - 8);
+
+  requestAnimationFrame(drawMaze);
 }
 
-function movePlayer(e) {
-  const p = players[currentPlayer];
-  const moves = {
-    ArrowUp: [0, -1],
-    ArrowDown: [0, 1],
-    ArrowLeft: [-1, 0],
-    ArrowRight: [1, 0],
-    w: [0, -1],
-    s: [0, 1],
-    a: [-1, 0],
-    d: [1, 0],
-  };
-  const move = moves[e.key];
-  if (!move) return;
-
-  const [dx, dy] = move;
-  const nx = p.x + dx, ny = p.y + dy;
-
-  if (maze[ny] && maze[ny][nx] === 0) {
-    p.x = nx;
-    p.y = ny;
-    ctx.fillStyle = p.color + "80";
-    ctx.fillRect(nx * cellSize, ny * cellSize, cellSize, cellSize);
-    checkWin(p);
-    drawMaze();
-    drawPlayers();
-
-    if (gameMode === "duo") currentPlayer = (currentPlayer + 1) % players.length;
-  }
-}
-
-function checkWin(p) {
-  if (p.x === cols - 1 && p.y === rows - 1) {
-    document.getElementById("winner").textContent = `${p.name} победил! 🏆`;
-    window.removeEventListener("keydown", movePlayer);
-  }
-}
-
-showScreen("welcome-screen");
+drawMaze();

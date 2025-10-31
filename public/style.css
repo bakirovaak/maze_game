@@ -1,4 +1,4 @@
-/* ==== АНИМАЦИЯ НЕБА ==== */
+/* ==== АНИМИРОВАННЫЙ ФОН ==== */
 @keyframes moveStars {
   from {
     background-position: 0 0, 0 0, 0 0;
@@ -8,22 +8,21 @@
   }
 }
 
-/* ==== ОСНОВА ==== */
-body {
+/* ==== СБРОС ==== */
+* {
   margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ==== ТЕЛО СТРАНИЦЫ ==== */
+body {
   height: 100vh;
   width: 100vw;
-
   display: flex;
-  flex-direction: column;
-  justify-content: center; /* по вертикали */
-  align-items: center;     /* по горизонтали */
-
-  font-family: 'Segoe UI', sans-serif;
-  color: #00e0ff;
+  justify-content: center;
+  align-items: center;
   overflow: hidden;
-
-  /* Фон — динамичное "небо" */
   background-color: #000;
   background-image:
     radial-gradient(2px 2px at 20px 30px, #00e0ff, transparent),
@@ -32,68 +31,32 @@ body {
   background-repeat: repeat;
   background-size: 200px 200px, 300px 300px, 400px 400px;
   animation: moveStars 200s linear infinite;
+  font-family: 'Segoe UI', sans-serif;
+  color: #00e0ff;
+}
+
+/* ==== КОНТЕЙНЕР ==== */
+#game-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
 }
 
 /* ==== ЗАГОЛОВОК ==== */
 h1 {
-  text-align: center;
-  font-size: 36px;
-  letter-spacing: 2px;
-  margin-bottom: 20px;
+  font-size: 38px;
   text-shadow: 0 0 15px #00e0ff, 0 0 30px #0088ff;
+  margin-bottom: 20px;
+  letter-spacing: 2px;
+  text-align: center;
 }
 
 /* ==== КАНВАС ==== */
 canvas {
+  display: block;
   border: 3px solid #00e0ff;
   border-radius: 12px;
-  background-color: #111;
   box-shadow: 0 0 40px rgba(0, 224, 255, 0.6);
-  display: block;
+  background-color: #111;
 }
-
-/* ==== СВЕЧЕНИЕ ВОКРУГ КАНВАСА ==== */
-canvas::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 120%;
-  height: 120%;
-  background: radial-gradient(circle, rgba(0, 224, 255, 0.15) 0%, transparent 80%);
-  transform: translate(-50%, -50%);
-  z-index: -1;
-  padding: 0%;
-}
-
-/* ==== МЕНЮ ==== */
-#menu {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 15px;
-  background: rgba(0, 0, 0, 0.7);
-  padding: 40px 60px;
-  border-radius: 16px;
-  box-shadow: 0 0 30px rgba(0, 224, 255, 0.4);
-}
-
-#menu select, #menu button {
-  background: #111;
-  color: #00e0ff;
-  border: 2px solid #00e0ff;
-  border-radius: 8px;
-  padding: 10px 20px;
-  font-size: 16px;
-  cursor: pointer;
-  transition: 0.2s;
-}
-
-#menu button:hover {
-  background: #00e0ff;
-  color: #000;
-  box-shadow: 0 0 20px #00e0ff;
-}
-

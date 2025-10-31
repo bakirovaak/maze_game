@@ -1,13 +1,46 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <title>Maze City</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Лабиринт</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>🏙️ Maze City</h1>
-  <canvas id="maze"></canvas>
-  <script src="script.js"></script>
+  <div id="welcome-screen" class="screen active">
+    <h1>Добро пожаловать!</h1>
+    <button id="start-btn">Начать</button>
+  </div>
+
+  <div id="difficulty-screen" class="screen">
+    <h2>Выберите уровень сложности</h2>
+    <button class="difficulty" data-level="easy">Легко</button>
+    <button class="difficulty" data-level="medium">Средне</button>
+    <button class="difficulty" data-level="hard">Сложно</button>
+  </div>
+
+  <div id="register-screen" class="screen">
+    <h2>Регистрация</h2>
+    <input id="player-name" placeholder="Введите имя" />
+    <button id="register-btn">Играть</button>
+  </div>
+
+  <div id="game-screen" class="screen">
+    <canvas id="maze"></canvas>
+  </div>
+
+  <div id="leaderboard-screen" class="screen">
+    <h2>Таблица лидеров</h2>
+    <table id="leaderboard">
+      <thead><tr><th>Имя</th><th>Время (сек)</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <button id="reset-board">Очистить таблицу</button>
+    <button id="back-menu">В меню</button>
+  </div>
+
+  <script src="leaderboard.js"></script>
+  <script src="main.js"></script>
+  <script src="game.js"></script>
 </body>
 </html>

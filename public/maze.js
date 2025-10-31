@@ -27,3 +27,55 @@ export function generateMaze(size) {
   maze[size - 2][size - 2] = 2; // выход
   return maze;
 }
+
+
+const screens = {
+  welcome: document.getElementById('welcome-screen'),
+  difficulty: document.getElementById('difficulty-screen'),
+  register: document.getElementById('register-screen'),
+  game: document.getElementById('game-screen'),
+  leaderboard: document.getElementById('leaderboard-screen'),
+};
+
+let selectedDifficulty = 'easy';
+let playerName = '';
+
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[name].classList.add('active');
+}
+
+// переход между экранами
+document.getElementById('start-btn').onclick = () => showScreen('difficulty');
+
+document.querySelectorAll('.difficulty').forEach(btn => {
+  btn.onclick = () => {
+    selectedDifficulty = btn.dataset.level;
+    showScreen('register');
+  };
+});
+
+document.getElementById('register-btn').onclick = () => {
+  const nameInput = document.getElementById('player-name').value.trim();
+  if (!nameInput) return alert('Введите имя!');
+  playerName = nameInput;
+  showScreen('game');
+  startGame(selectedDifficulty, playerName);
+};
+
+// завершение игры — вызывается из game.js
+function endGame(time) {
+  saveResult(playerName, time);
+  renderLeaderboard();
+  showScreen('leaderboard');
+}
+
+document.getElementById('reset-board').onclick = () => {
+  if (confirm('Очистить таблицу?')) {
+    localStorage.removeItem('leaderboard');
+    renderLeaderboard();
+  }
+};
+
+document.getElementById('back-menu').onclick = () => showScreen('welcome');
+

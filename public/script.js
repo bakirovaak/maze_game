@@ -1,4 +1,3 @@
-
 const canvas = document.getElementById('maze');
 const ctx = canvas.getContext('2d');
 
@@ -98,7 +97,7 @@ function movePlayer(e) {
   stepSound.currentTime = 0;
   stepSound.play();
 
-  player.path.push({ x: player.x, y: player.y });
+  player.path.push({ x: player.x, y: player.y, time: Date.now() });
 
   if (traps.some(t => t.x === player.x && t.y === player.y)) {
     trapSound.play();
@@ -115,9 +114,11 @@ function movePlayer(e) {
 function drawMaze() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // подсветка вокруг игрока
+  // затемнение поля
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // освещение вокруг игрока
   const lightRadius = 3;
   ctx.save();
   ctx.globalCompositeOperation = 'destination-out';
@@ -158,12 +159,27 @@ function drawMaze() {
   ctx.arc(reward.x * cellSize + cellSize / 2, reward.y * cellSize + cellSize / 2, 6, 0, Math.PI * 2);
   ctx.fill();
 
-  // путь игрока
-  ctx.fillStyle = "#3498db55";
-  player.path.forEach(p => ctx.fillRect(p.x * cellSize, p.y * cellSize, cellSize, cellSize));
+  // путь игрока с плавным затуханием
+  const now = Date.now();
+  ctx.save();
+  player.path = player.path.filter(p => now - p.time < 3000);
+  ctx.shadowBlur = 10;
+  ctx.shadowColor = "#3498db";
+  ctx.fillStyle = "rgba(52, 152, 219, 0.4)";
+  player.path.forEach(p => {
+    const alpha = 1 - (now - p.time) / 3000;
+    ctx.globalAlpha = alpha;
+    ctx.fillRect(p.x * cellSize, p.y * cellSize, cellSize, cellSize);
+  });
+  ctx.restore();
+  ctx.globalAlpha = 1;
 
-  // игрок
+  // игрок со свечением
+  ctx.save();
+  ctx.shadowBlur = 20;
+  ctx.shadowColor = "#2ecc71";
   ctx.drawImage(playerImg, player.x * cellSize + 4, player.y * cellSize + 4, cellSize - 8, cellSize - 8);
+  ctx.restore();
 
   requestAnimationFrame(drawMaze);
 }

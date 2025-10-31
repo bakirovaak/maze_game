@@ -1,0 +1,13 @@
+[{
+	"resource": "/C:/Users/Lenovo/maze_game/public/main.json",
+	"owner": "_generated_diagnostic_collection_name_#1",
+	"severity": 8,
+	"message": "Expected a JSON object, array or literal.",
+	"source": "json",
+	"startLineNumber": 1,
+	"startColumn": 1,
+	"endLineNumber": 1,
+	"endColumn": 6,
+	"origin": "extHost1"
+    
+}]
